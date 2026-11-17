@@ -293,7 +293,7 @@
   .admin-menu-toggle { display: grid; }
   .admin-menu-toggle { width: 44px; height: 44px; }
   .admin-pagination .admin-icon-button { width: 44px; height: 44px; flex: 0 0 44px; }
-  .admin-nav, .admin-nav.is-open { position: fixed; z-index: 72; top: 74px; right: 12px; left: 12px; display: none; gap: 5px; margin: 0; padding: 10px; border: 1px solid #263449; border-radius: 12px; background: #0b1220; box-shadow: 0 18px 50px rgba(0, 0, 0, 0.5); }
+  .admin-nav, .admin-nav.is-open { position: fixed; z-index: 72; top: 74px; right: 12px; left: 12px; display: none; max-height: calc(100vh - 88px); max-height: calc(100dvh - 88px); overflow-y: auto; overscroll-behavior: contain; gap: 5px; margin: 0; padding: 10px; border: 1px solid #263449; border-radius: 12px; background: #0b1220; box-shadow: 0 18px 50px rgba(0, 0, 0, 0.5); }
   .admin-nav.is-open { display: grid; }
   .admin-nav a { min-height: 44px; padding: 12px; font-size: 13px; }
   .admin-nav a.active { box-shadow: inset 3px 0 #22d3ee; }

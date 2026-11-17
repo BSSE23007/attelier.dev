@@ -143,10 +143,13 @@ test("project detail route renders the complete case study and safe repository r
   assert.ok(repo);
   assert.equal(repo.getAttribute("target"), "_blank");
   assert.equal(repo.getAttribute("rel"), "noopener noreferrer");
-  const loadVideo = view.container.querySelector(".project-page-video-trigger");
-  assert.ok(loadVideo);
-  await act(async () => loadVideo.click());
-  assert.equal(view.container.querySelector(".project-page-media video")?.getAttribute("preload"), "none");
+  const player = view.container.querySelector(".project-page-media video");
+  assert.ok(player);
+  assert.equal(player.querySelector("source")?.getAttribute("src"), "/projects/hospital-management/preview.mp4");
+  assert.equal(player.getAttribute("preload"), "metadata");
+  assert.ok(player.hasAttribute("controls"));
+  assert.equal(player.getAttribute("aria-label"), "Hospital Management System video demonstration");
+  assert.equal(view.container.querySelectorAll('a[href="https://github.com/BSSE23032/hms-mern-app"]').length, 1);
   assert.equal(view.container.querySelector(".project-page-back")?.getAttribute("href"), "/#work");
 });
 
@@ -164,10 +167,12 @@ test("detail pages preserve qualified AWS result and do not fabricate media", as
   assert.match(view.container.textContent, /Approximately 1.2 seconds/);
   assert.match(view.container.textContent, /not a guaranteed production benchmark/);
   assert.match(view.container.textContent, /future-scope ideas, not completed capabilities/);
-  const loadVideo = view.container.querySelector(".project-page-video-trigger");
-  assert.ok(loadVideo);
-  await act(async () => loadVideo.click());
-  assert.equal(view.container.querySelector(".project-page-media video")?.getAttribute("preload"), "none");  assert.equal(view.container.querySelector(".case-study-diagram-details img")?.getAttribute("src"), "/projects/aws-threat-detection/architecture.png");
+  const player = view.container.querySelector(".project-page-media video");
+  assert.equal(player?.querySelector("source")?.getAttribute("src"), "/projects/aws-threat-detection/preview.mp4");
+  assert.ok(player?.hasAttribute("controls"));
+  assert.equal(player?.getAttribute("preload"), "metadata");
+  assert.match(view.container.textContent, /AWS WAF and Amazon SageMaker are future-scope ideas/);
+  assert.equal(view.container.querySelector(".case-study-diagram-viewport img")?.getAttribute("src"), "/projects/aws-threat-detection/architecture.png");
   assert.doesNotMatch(view.container.innerHTML, /aws-threat-detection\/poster\.webp/);
 });
 
@@ -180,17 +185,63 @@ test("EstateCore and motion graphics retain their project-specific case study co
   ));
 
   const estate = renderProject("estatecore");
+  assert.match(estate, /project-detail-wrapper/);
+  assert.match(estate, /src="\/projects\/estatecore\/preview\.mp4"/);
+  assert.match(estate, /preload="metadata"/);
+  assert.match(estate, /controls=""/);
   assert.match(estate, /Customer and agent workflows/);
   assert.match(estate, /service-level deployment status is unconfirmed/);
   assert.match(estate, /Proposed AWS architecture/);
+  assert.match(estate, /Proposed AWS design; deployment unverified/);
   assert.ok(estate.includes('src="/projects/estatecore/architecture.png"'));
 
   const motion = renderProject("client-motion-graphics");
+  assert.match(motion, /src="\/projects\/client-motion-graphics\/preview\.mp4"/);
+  assert.match(motion, /preload="metadata"/);
+  assert.match(motion, /controls=""/);
   assert.match(motion, /The three-part message/);
-  assert.match(motion, /Load video demonstration/);
+  assert.doesNotMatch(motion, /Load video demonstration/);
   assert.match(motion, /Research/);
   assert.match(motion, /Analyze/);
   assert.match(motion, /Buy/);
   assert.match(motion, /Adobe After Effects/);
   assert.match(motion, /GHANI GFX/);
+});
+
+test("each published case study uses only its existing local video with native controls", async () => {
+  const { existsSync } = await import("node:fs");
+  const { default: ProjectDetailPage } = await vite.ssrLoadModule("/src/ProjectDetailPage.jsx");
+  const renderProject = (slug) => renderToStaticMarkup(createElement(
+    MemoryRouter,
+    { initialEntries: [`/projects/${slug}`] },
+    createElement(Routes, null, createElement(Route, { path: "/projects/:slug", element: createElement(ProjectDetailPage) })),
+  ));
+
+  for (const project of projects) {
+    const markup = renderProject(project.id);
+    const localFile = new URL(`../public${project.previewVideo}`, import.meta.url);
+    assert.ok(existsSync(localFile), `${project.id} video asset exists`);
+    assert.ok(markup.includes('class="site-wrapper project-detail-wrapper"'), `${project.id} page uses the dark theme`);
+    assert.match(markup, /<video[^>]*controls=""/);
+    assert.match(markup, /preload="metadata"/);
+    assert.ok(markup.includes(`aria-label="${project.title.replaceAll("&", "&amp;")} video demonstration"`), `${project.id} player has an accessible label`);
+    assert.ok(markup.includes(`<source src="${project.previewVideo}" type="video/mp4"`), `${project.id} player uses its local video`);
+    assert.doesNotMatch(markup, /<iframe|project-page-video-trigger|Load video demonstration/);
+  }
+});
+
+test("project detail video errors show an accessible retry", async (t) => {
+  const { default: ProjectDetailPage } = await vite.ssrLoadModule("/src/ProjectDetailPage.jsx");
+  const view = await mount(t, ProjectDetailPage, { path: "/projects/estatecore", route: "/projects/:slug" });
+  const video = view.container.querySelector(".project-page-media video");
+  assert.ok(video);
+
+  await act(async () => video.dispatchEvent(new view.browser.Event("error")));
+  const retry = view.container.querySelector(".project-page-media-error button");
+  assert.ok(retry);
+  assert.equal(view.container.querySelector(".project-page-media-error").getAttribute("role"), "status");
+
+  await act(async () => retry.click());
+  assert.ok(view.container.querySelector(".project-page-media video"));
+  assert.equal(view.container.querySelector(".project-page-media-error"), null);
 });

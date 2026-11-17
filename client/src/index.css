@@ -103,6 +103,8 @@ button:focus-visible, a:focus-visible {
 
 .gmail-compose {
   display: inline-flex;
+  min-height: 44px;
+  align-items: center;
   width: fit-content;
   margin-top: 8px;
   color: #67e8f9;
@@ -182,6 +184,14 @@ button:focus-visible, a:focus-visible {
   transition: border-color 0.2s ease, color 0.2s ease, background 0.2s ease, transform 0.2s ease;
 }
 
+@media (max-width: 768px) {
+  .footer-social > .footer-social-link {
+    width: 44px;
+    height: 44px;
+    min-height: 44px;
+  }
+}
+
 .footer-social-link svg {
   display: block;
   width: 20px;
@@ -251,7 +261,8 @@ button:focus-visible, a:focus-visible {
 
 .back-to-top {
   position: fixed;
-  right: 25px;
+  left: 25px;
+  right: auto;
   bottom: 25px;
   z-index: 1000;
   width: 48px;
@@ -297,7 +308,8 @@ button:focus-visible, a:focus-visible {
   }
 
   .back-to-top {
-    right: 16px;
+    left: 16px;
+    right: auto;
     bottom: 16px;
     width: 44px;
     height: 44px;
@@ -493,7 +505,7 @@ button:focus-visible, a:focus-visible {
   margin-top: 5px;
 }
 
-@media (max-width: 760px) {
+@media (max-width: 768px) {
   .contact-page {
     padding: 48px 6% 65px;
   }

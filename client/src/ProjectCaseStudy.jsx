@@ -85,7 +85,14 @@ function CaseStudySection({ project, section, index }) {
         {diagram && (
           <details className="case-study-diagram-details">
             <summary>Expand architecture diagram</summary>
-            <img src={diagram} alt={section.imageAlt || `${project.title} architecture diagram`} loading="lazy" />
+            <div
+              className="case-study-diagram-viewport"
+              role="region"
+              aria-label={`Scrollable architecture diagram for ${project.title}`}
+              tabIndex={0}
+            >
+              <img src={diagram} alt={section.imageAlt || `${project.title} architecture diagram`} loading="lazy" />
+            </div>
           </details>
         )}
         {section.note && <p className="case-study-note">{section.note}</p>}

@@ -1,33 +1,33 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, ArrowUpRight, Image as ImageIcon, Play } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, Image as ImageIcon } from "lucide-react";
 import Navbar from "./Navbar";
 import Footer from "./Footer";
 import BackToTop from "./BackToTop";
 import ProjectCaseStudy from "./ProjectCaseStudy";
 import { getPublishedProjects, projects } from "./data/projects";
-import { isLocalProjectAsset, safeLiveUrl, youtubeEmbedUrl } from "./projectMedia";
+import { isLocalProjectAsset, safeLiveUrl } from "./projectMedia";
 
 function ProjectMedia({ project }) {
-  const [videoReady, setVideoReady] = useState(false);
+  const [videoError, setVideoError] = useState(false);
+  const [videoAttempt, setVideoAttempt] = useState(0);
   const cover = isLocalProjectAsset(project.coverImage) ? project.coverImage : "";
   const video = isLocalProjectAsset(project.previewVideo) ? project.previewVideo : "";
   const poster = isLocalProjectAsset(project.poster) ? project.poster : cover;
-  const youtube = youtubeEmbedUrl(project.youtubeUrl);
 
-  if (youtube) {
-    return <iframe className="project-page-media-frame" src={youtube} title={`${project.title} video demonstration`} loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen />;
-  }
-  if (video && !poster && !videoReady) {
+  if (video && videoError) {
     return (
-      <button className="project-page-video-trigger" type="button" onClick={() => setVideoReady(true)} aria-label={`Load ${project.title} video demonstration`}>
-        <Play size={26} aria-hidden="true" />
-        <span>Load video demonstration</span>
-      </button>
+      <div className="project-page-media-error" role="status" aria-live="polite">
+        <p>The {project.title} video could not be loaded.</p>
+        <button type="button" onClick={() => {
+          setVideoError(false);
+          setVideoAttempt((attempt) => attempt + 1);
+        }}>Try again</button>
+      </div>
     );
   }
   if (video) {
-    return <video className="project-page-media-video" controls playsInline preload="none" poster={poster || undefined} aria-label={`${project.title} video demonstration`}><source src={video} type="video/mp4" />Your browser does not support video playback.</video>;
+    return <video key={videoAttempt} className="project-page-media-video" controls playsInline preload="metadata" poster={poster || undefined} aria-label={`${project.title} video demonstration`} onError={() => setVideoError(true)}><source src={video} type="video/mp4" />Your browser does not support video playback.</video>;
   }
   if (cover) return <img className="project-page-cover" src={cover} alt={`${project.title} project preview`} loading="lazy" />;
 
@@ -59,14 +59,10 @@ function ProjectDetailPage() {
     );
   }
 
-  const resources = (project.caseStudy?.resources || []).flatMap((resource) => {
-    const href = safeLiveUrl(resource.href);
-    return href ? [{ ...resource, href }] : [];
-  });
   const liveUrl = safeLiveUrl(project.liveUrl);
 
   return (
-    <div className="site-wrapper">
+    <div className="site-wrapper project-detail-wrapper">
       <Navbar />
       <main className="project-page-main">
         <Link className="project-page-back" to="/#work"><ArrowLeft size={16} /> Back to projects</Link>
@@ -75,12 +71,9 @@ function ProjectDetailPage() {
             <span className="section-label">{project.category}</span>
             <h1>{project.title}</h1>
             <p>{project.fullDescription || project.description}</p>
-            <div className="project-page-actions">
-              {liveUrl && <a className="button button-primary" href={liveUrl} target="_blank" rel="noopener noreferrer">Open live project <ArrowUpRight size={16} /></a>}
-              {resources.map((resource) => <a className="button button-secondary" key={resource.href} href={resource.href} target="_blank" rel="noopener noreferrer">{resource.label} <ArrowUpRight size={16} /></a>)}
-            </div>
+            {liveUrl && <div className="project-page-actions"><a className="button button-primary" href={liveUrl} target="_blank" rel="noopener noreferrer">Open live project <ArrowUpRight size={16} /></a></div>}
           </div>
-          <div className="project-page-media"><ProjectMedia project={project} /></div>
+          <div className="project-page-media"><ProjectMedia key={project.id} project={project} /></div>
         </header>
 
         {(project.gallery || []).some((item) => isLocalProjectAsset(typeof item === "string" ? item : item?.src)) && (

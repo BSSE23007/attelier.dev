@@ -18,7 +18,10 @@ export const projects = [
     featured: true,
     published: true,
     caseStudy: {
-      metadata: [],
+      metadata: [
+        { label: "Project type", value: "Real-estate platform concept" },
+        { label: "Architecture", value: "Proposed AWS design; deployment unverified" },
+      ],
       highlights: [],
       overview: "EstateCore brings customer and agent workflows together around real-estate listing management. AWS architecture and cloud infrastructure are part of the project presentation. The supplied architecture diagram is shown as a proposal; individual AWS services are not marked as deployed here.",
       sections: [
@@ -160,6 +163,7 @@ export const projects = [
             { title: "06 · Monitoring", description: "CloudWatch provides operational logs, metrics, and dashboards; Terraform supports repeatable infrastructure management." },
           ],
           imageAlt: "AWS threat detection architecture diagram",
+          note: "This diagram reflects the supplied project materials and does not verify a production deployment. AWS WAF and Amazon SageMaker are future-scope ideas, not implemented features claimed here.",
         },
         {
           type: "workflow",

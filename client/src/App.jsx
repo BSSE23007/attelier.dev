@@ -295,7 +295,7 @@ function Home() {
 
         {/* SERVICES */}
         <section
-          className="services section-light"
+          className="services"
           id="services"
         >
           <div className="section-heading">
