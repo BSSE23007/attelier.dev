@@ -61,14 +61,14 @@ test("each public project has one accurate CreativeWork record and canonical URL
   assert.equal(records[0].image, "https://attelier.dev/projects/estatecore/architecture.png");
   assert.ok(existsSync(new URL("../public/projects/estatecore/architecture.png", import.meta.url)));
 
-  assert.deepEqual(records[1].creator.map(({ name }) => name), ["Ali Sher Afzal", "Ali Hasnain"]);
+  assert.equal(records[1].creator, undefined);
   assert.equal(records[1].image, undefined);
-  assert.deepEqual(records[2].creator.map(({ name }) => name), ["Ali Sher Afzal", "Suhaib Kashif"]);
+  assert.equal(records[2].creator, undefined);
   assert.equal(records[2].image, "https://attelier.dev/projects/aws-threat-detection/architecture.png");
   assert.match(records[2].description, /reported timing is specific to that simulation/i);
   assert.ok(existsSync(new URL("../public/projects/aws-threat-detection/architecture.png", import.meta.url)));
 
-  assert.deepEqual(records[3].creator.map(({ name }) => name), ["Ali Sher Afzal"]);
+  assert.equal(records[3].creator, undefined);
   assert.match(records[3].description, /GHANI GFX as the client brand/i);
   assert.doesNotMatch(records[3].description, /Attelier\.dev.*client brand/i);
   assert.equal(records[3].image, undefined);

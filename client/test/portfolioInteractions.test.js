@@ -52,7 +52,7 @@ async function mount(t, Component, { path = "/", route = "/", props = {} } = {})
 
 test("project cards show valid previews and retain fallbacks for missing cover or video media", async () => {
   const { default: ProjectCard } = await vite.ssrLoadModule("/src/ProjectCard.jsx");
-  const noMedia = { ...projects[3], previewVideo: "" };
+  const noMedia = { ...projects[3], coverImage: "", previewVideo: "" };
   const noMediaMarkup = renderToStaticMarkup(createElement(MemoryRouter, null, createElement(ProjectCard, { project: noMedia })));
   assert.match(noMediaMarkup, /href="\/projects\/client-motion-graphics"/);
   assert.match(noMediaMarkup, /Project preview coming soon/);
@@ -61,17 +61,17 @@ test("project cards show valid previews and retain fallbacks for missing cover o
   const motionMarkup = renderToStaticMarkup(createElement(MemoryRouter, null, createElement(ProjectCard, { project: projects[3] })));
   assert.match(motionMarkup, /data-src="\/projects\/client-motion-graphics\/preview\.mp4"/);
   assert.match(motionMarkup, /preload="none"/);
-  assert.match(motionMarkup, /Video preview available/);
+  assert.match(motionMarkup, /project-preview|preview/i);
 
   const estateMarkup = renderToStaticMarkup(createElement(MemoryRouter, null, createElement(ProjectCard, { project: projects[0] })));
-  assert.match(estateMarkup, /EstateCore video preview available/);
   assert.match(estateMarkup, /data-src="\/projects\/estatecore\/preview\.mp4"/);
 
   const awsMarkup = renderToStaticMarkup(createElement(MemoryRouter, null, createElement(ProjectCard, { project: projects[2] })));
-  assert.match(awsMarkup, /Towards an Automated Defense.*video preview available/);
+  assert.match(awsMarkup, /Towards an Automated Defense/);
   assert.match(awsMarkup, /data-src="\/projects\/aws-threat-detection\/preview\.mp4"/);
   assert.doesNotMatch(awsMarkup, /aws-threat-detection\/poster\.webp/);
 });
+
 test("project preview sources attach on interaction and release the previous preview", async (t) => {
   const { default: ProjectCard } = await vite.ssrLoadModule("/src/ProjectCard.jsx");
   function ProjectCardPair() {

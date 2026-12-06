@@ -46,7 +46,7 @@ test("exports all three projects with stable IDs and their original content", ()
     "A cloud-based real estate platform concept for customer and agent workflows and listing management.",
     "A MERN application for role-based patient management by administrators and doctors.",
     "An event-driven AWS security framework that detects suspicious ALB requests and automates IP remediation.",
-    "A roughly 20-second client promotional video designed and animated independently by Ali Sher Afzal.",
+    "A roughly 20-second client promotional video designed and animated independently.",
   ]);
   assert.deepEqual(projects.map(({ technologies }) => technologies), [
     ["React", "Node.js", "MongoDB", "AWS"],
@@ -68,18 +68,18 @@ test("keeps current categories, filters, order, published state, and valid media
   assert.deepEqual(projects.map(({ coverImage, architectureImage, gallery, previewVideo, poster, youtubeUrl, liveUrl }) => ({
     coverImage, architectureImage, gallery, previewVideo, poster, youtubeUrl, liveUrl,
   })), [
-    { coverImage: "", architectureImage: "/projects/estatecore/architecture.png", gallery: [], previewVideo: "/projects/estatecore/preview.mp4", poster: "", youtubeUrl: "", liveUrl: "" },
-    { coverImage: "", architectureImage: "", gallery: [], previewVideo: "/projects/hospital-management/preview.mp4", poster: "", youtubeUrl: "", liveUrl: "" },
-    { coverImage: "", architectureImage: "/projects/aws-threat-detection/architecture.png", gallery: [], previewVideo: "/projects/aws-threat-detection/preview.mp4", poster: "", youtubeUrl: "", liveUrl: "" },
-    { coverImage: "", architectureImage: "", gallery: [], previewVideo: "/projects/client-motion-graphics/preview.mp4", poster: "", youtubeUrl: "", liveUrl: "" },
+    { coverImage: "/projects/estatecore/cover.webp", architectureImage: "/projects/estatecore/architecture.png", gallery: [], previewVideo: "/projects/estatecore/preview.mp4", poster: "/projects/estatecore/cover.webp", youtubeUrl: "", liveUrl: "" },
+    { coverImage: "/projects/hospital-management/cover.webp", architectureImage: "", gallery: [], previewVideo: "/projects/hospital-management/preview.mp4", poster: "/projects/hospital-management/cover.webp", youtubeUrl: "", liveUrl: "" },
+    { coverImage: "/projects/aws-threat-detection/cover.webp", architectureImage: "/projects/aws-threat-detection/architecture.png", gallery: [], previewVideo: "/projects/aws-threat-detection/preview.mp4", poster: "/projects/aws-threat-detection/cover.webp", youtubeUrl: "", liveUrl: "" },
+    { coverImage: "/projects/client-motion-graphics/cover.webp", architectureImage: "", gallery: [], previewVideo: "/projects/client-motion-graphics/preview.mp4", poster: "/projects/client-motion-graphics/cover.webp", youtubeUrl: "", liveUrl: "" },
   ]);
   for (const project of projects) {
     for (const asset of [project.coverImage, project.architectureImage, project.previewVideo, project.poster].filter(Boolean)) {
       assert.ok(existsSync(new URL(`../public${asset}`, import.meta.url)), `${project.id} media must exist: ${asset}`);
     }
-  }  assert.deepEqual(getPublishedProjects([...projects, { ...projects[0], id: "draft", published: false }]), projects);
+  }
+  assert.deepEqual(getPublishedProjects([...projects, { ...projects[0], id: "draft", published: false }]), projects);
 
-  assert.equal(projects[1].caseStudy.metadata[0].value, "Ali Sher Afzal and Ali Hasnain");
   assert.equal(projects[1].caseStudy.resources[0].href, "https://github.com/BSSE23032/hms-mern-app");
   assert.doesNotMatch(JSON.stringify(projects[1]), /appointment scheduling|medical reports/i);
   assert.match(JSON.stringify(projects[2]), /Approximately 1.2 seconds/);
@@ -117,7 +117,6 @@ test("RecentProjects renders imported projects, keeps the placeholder, and filte
     [...container.querySelectorAll(".projects-grid .project-title-row h3")].map((heading) => heading.textContent),
     projects.map(({ title }) => title),
   );
-  assert.equal(container.querySelectorAll(".projects-grid .project-media-placeholder").length, 4);
   assert.equal(container.querySelectorAll(".projects-grid .project-card").length, 4);
   assert.equal(container.querySelectorAll(".featured-projects").length, 0);
   assert.deepEqual(

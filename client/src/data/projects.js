@@ -71,6 +71,7 @@ export const projects = [
     published: true,
     caseStudy: {
       metadata: [
+        { label: "Authors", value: "Ali Sher Afzal and Ali Hasnain" },
         { label: "Repository", value: "Source available on GitHub" },
       ],
       highlights: [],
