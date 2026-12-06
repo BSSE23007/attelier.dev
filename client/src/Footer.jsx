@@ -48,8 +48,57 @@ function GitHubMark() {
 
 export default function Footer() {
   return (
-    <footer className="site-footer">
-      <div className="footer-main">
+    <footer
+      className="site-footer"
+      style={{
+        position: "relative",
+        overflow: "hidden",
+        backgroundColor: "#080E19",
+      }}
+    >
+      <div
+        className="footer-bg-media"
+        aria-hidden="true"
+        style={{
+          position: "absolute",
+          inset: 0,
+          width: "100%",
+          height: "100%",
+          zIndex: 0,
+          pointerEvents: "none",
+        }}
+      >
+        <video
+          className="footer-bg-video"
+          src="/videos/footer-bg.mp4"
+          autoPlay
+          loop
+          muted
+          playsInline
+          preload="metadata"
+          style={{
+            display: "block",
+            width: "100%",
+            height: "100%",
+            objectFit: "cover",
+            opacity: 0.35,
+          }}
+        />
+        <div
+          className="footer-bg-overlay"
+          style={{
+            position: "absolute",
+            inset: 0,
+            background:
+              "linear-gradient(180deg, rgba(8, 14, 25, 0.65) 0%, rgba(11, 18, 32, 0.55) 50%, rgba(8, 14, 25, 0.75) 100%)",
+          }}
+        />
+      </div>
+
+      <div
+        className="footer-main"
+        style={{ position: "relative", zIndex: 2, background: "transparent" }}
+      >
         <div className="footer-about">
           <Link className="brand footer-brand" to="/">
             <img
@@ -124,7 +173,10 @@ export default function Footer() {
         </div>
       </div>
 
-      <div className="footer-bottom">
+      <div
+        className="footer-bottom"
+        style={{ position: "relative", zIndex: 2, background: "transparent" }}
+      >
         <span>
           © {new Date().getFullYear()} Attelier.dev.
           All rights reserved.
