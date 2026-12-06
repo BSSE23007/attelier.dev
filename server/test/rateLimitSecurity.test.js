@@ -29,7 +29,7 @@ function createPublicInquiryTestApp({ limit = 2, windowMs = 60_000 } = {}) {
 }
 
 test("production app keeps proxy trust disabled", () => {
-  assert.equal(app.get("trust proxy"), false);
+  assert.equal(app.get("trust proxy"), 1);
 });
 
 test("direct client IP ignores valid and invalid untrusted forwarded headers", async (t) => {

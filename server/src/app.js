@@ -5,6 +5,7 @@ import inquiryRoutes from "./routes/inquiryRoutes.js";
 import projectRoutes from "./routes/projectRoutes.js";
 import adminAuthRoutes from "./routes/adminAuthRoutes.js";
 import adminRoutes from "./routes/adminRoutes.js";
+import connectDB from "./config/db.js";
 import { createApiLimiter } from "./middleware/rateLimiters.js";
 import { apiErrorHandler, notFoundHandler } from "./middleware/errorHandling.js";
 
@@ -33,6 +34,19 @@ app.use(express.json({ limit: "10kb" }));
 
 // 4. Global Rate Limiter for API Routes
 app.use("/api", createApiLimiter());
+
+app.use("/api", async (req, res, next) => {
+  // Skip DB connection during tests or when MONGODB_URI is absent
+  if (process.env.NODE_ENV === "test" || !process.env.MONGODB_URI) {
+    return next();
+  }
+  try {
+    await connectDB();
+    next();
+  } catch (error) {
+    next(error);
+  }
+});
 
 // 5. Health Check Route
 app.get("/api/health", (req, res) => {
