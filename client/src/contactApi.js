@@ -1,27 +1,38 @@
-const DEFAULT_API_BASE_URL = "http://localhost:5000";
+const DEFAULT_DEV_API_BASE_URL = "http://localhost:5000";
 
-export function resolveApiBaseUrl(configuredBaseUrl, isDevelopment) {
-  const configured = configuredBaseUrl?.trim().replace(/\/+$/, "");
-  if (configured) return configured;
-  return isDevelopment ? DEFAULT_API_BASE_URL : null;
+/**
+ * Sanitizes and resolves the API base URL.
+ * In production (monorepo on Vercel), it returns "" so fetches use relative paths (/api/...).
+ * In development, if VITE_API_URL is missing, it falls back to http://localhost:5000.
+ */
+export function resolveApiBaseUrl(rawUrl, isDev = false) {
+  if (rawUrl && typeof rawUrl === "string" && rawUrl.trim() !== "") {
+    return rawUrl.trim().replace(/\/+$/, "");
+  }
+  return isDev ? "http://localhost:5000" : null;
 }
 
-export function buildInquiryUrl(baseUrl = DEFAULT_API_BASE_URL) {
-  const normalizedBase = (baseUrl?.trim() || DEFAULT_API_BASE_URL).replace(/\/+$/, "");
+/**
+ * Constructs clean API routes without forcing localhost fallbacks in production.
+ */
+export function buildInquiryUrl(baseUrl = "") {
+  const normalizedBase = typeof baseUrl === "string" ? baseUrl.replace(/^["']|["']$/g, "").trim().replace(/\/+$/, "") : "";
   return `${normalizedBase}/api/inquiries`;
 }
 
 export async function submitInquiry(
   inquiry,
-  { baseUrl, fetchImpl = fetch, timeoutMs = 15000 } = {}
+  { baseUrl = "", fetchImpl = fetch, timeoutMs = 15000 } = {}
 ) {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), timeoutMs);
 
+  const endpoint = buildInquiryUrl(baseUrl);
+
   try {
     let response;
     try {
-      response = await fetchImpl(buildInquiryUrl(baseUrl), {
+      response = await fetchImpl(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(inquiry),

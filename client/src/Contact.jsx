@@ -78,7 +78,12 @@ export default function Contact() {
     setErrors({});
 
     try {
-      const apiBaseUrl = resolveApiBaseUrl(import.meta.env.VITE_API_URL, import.meta.env.DEV);
+      const apiBaseUrl = resolveApiBaseUrl(
+        import.meta.env.VITE_API_URL,
+        import.meta.env.DEV,
+      );
+      await submitInquiry(validation.data, { baseUrl: apiBaseUrl });
+await submitInquiry(validation.data, { baseUrl: apiBaseUrl });
       if (!apiBaseUrl) {
         throw new Error("Online inquiry submission is unavailable right now. Please use the email link instead.");
       }

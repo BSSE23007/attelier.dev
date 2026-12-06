@@ -13,10 +13,12 @@ import Footer from "./Footer";
 import BackToTop from "./BackToTop";
 import RecentProjects from "./RecentProjects";
 import ProjectDetailPage from "./ProjectDetailPage";
-import TawkChat from "./TawkChat";
-const loadAdminPage = (pageName) => lazy(() =>
-  import("./admin/AdminPages.jsx").then((pages) => ({ default: pages[pageName] }))
-);
+const loadAdminPage = (pageName) =>
+  lazy(() =>
+    import("./admin/AdminPages.jsx").then((pages) => ({
+      default: pages[pageName],
+    })),
+  );
 
 const AdminGuard = loadAdminPage("AdminGuard");
 const AdminInquiryDetailsPage = loadAdminPage("AdminInquiryDetailsPage");
@@ -102,7 +104,9 @@ function HashScroll() {
       const section = document.getElementById(sectionId);
 
       if (section) {
-        const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        const reduceMotion = window.matchMedia(
+          "(prefers-reduced-motion: reduce)",
+        ).matches;
         section.scrollIntoView({
           behavior: reduceMotion ? "auto" : "smooth",
           block: "start",
@@ -120,23 +124,29 @@ function HashScroll() {
 function Home() {
   useEffect(() => {
     const elements = document.querySelectorAll(
-      ".section-heading, .service-card, .projects-heading, .project-card, .projects-bottom-cta, .technology-section > *, .contact-content > *"
+      ".section-heading, .service-card, .projects-heading, .project-card, .projects-bottom-cta, .technology-section > *, .contact-content > *",
     );
     elements.forEach((element) => element.setAttribute("data-reveal", ""));
 
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || !("IntersectionObserver" in window)) {
+    if (
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+      !("IntersectionObserver" in window)
+    ) {
       elements.forEach((element) => element.classList.add("is-visible"));
       return undefined;
     }
 
-    const observer = new IntersectionObserver((entries) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          entry.target.classList.add("is-visible");
-          observer.unobserve(entry.target);
-        }
-      });
-    }, { threshold: 0.12, rootMargin: "0px 0px -40px 0px" });
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("is-visible");
+            observer.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.12, rootMargin: "0px 0px -40px 0px" },
+    );
 
     elements.forEach((element) => observer.observe(element));
     return () => observer.disconnect();
@@ -157,37 +167,27 @@ function Home() {
 
             <h1>
               We turn ambitious ideas into{" "}
-              <span className="gradient-text">
-                digital reality.
-              </span>
+              <span className="gradient-text">digital reality.</span>
             </h1>
 
             <p className="hero-description">
-              We build modern web applications and reliable cloud
-              infrastructure to help businesses launch, operate and grow.
+              We build modern web applications and reliable cloud infrastructure
+              to help businesses launch, operate and grow.
             </p>
 
             <div className="hero-actions">
-              <Link
-                className="button button-primary"
-                to="/contact"
-              >
+              <Link className="button button-primary" to="/contact">
                 Start a project <ArrowRight size={18} />
               </Link>
 
-              <Link
-                className="button button-secondary"
-                to="/#work"
-              >
+              <Link className="button button-secondary" to="/#work">
                 Explore our work
               </Link>
             </div>
 
             <div className="hero-note">
               <CheckCircle2 size={17} />
-              <span>
-                Built with purpose. Engineered for growth.
-              </span>
+              <span>Built with purpose. Engineered for growth.</span>
             </div>
           </div>
 
@@ -202,9 +202,7 @@ function Home() {
                   <span />
                 </div>
 
-                <span className="window-label">
-                  attelier.config
-                </span>
+                <span className="window-label">attelier.config</span>
               </div>
 
               <div className="code-content">
@@ -216,24 +214,17 @@ function Home() {
 
                 <div>
                   <span className="line-number">02</span>
-                  build:{" "}
-                  <span className="code-green">
-                    "web applications"
-                  </span>,
+                  build: <span className="code-green">"web applications"</span>,
                 </div>
 
                 <div>
                   <span className="line-number">03</span>
-                  deploy:{" "}
-                  <span className="code-green">
-                    "the cloud"
-                  </span>,
+                  deploy: <span className="code-green">"the cloud"</span>,
                 </div>
 
                 <div>
                   <span className="line-number">04</span>
-                  scale:{" "}
-                  <span className="code-orange">true</span>,
+                  scale: <span className="code-orange">true</span>,
                 </div>
 
                 <div>
@@ -245,9 +236,7 @@ function Home() {
 
                 <div>
                   <span className="line-number">06</span>
-                  <span className="code-purple">
-                    export default
-                  </span>{" "}
+                  <span className="code-purple">export default</span>{" "}
                   <span className="code-blue">Attelier</span>;
                 </div>
               </div>
@@ -297,10 +286,7 @@ function Home() {
         </section>
 
         {/* SERVICES */}
-        <section
-          className="services"
-          id="services"
-        >
+        <section className="services" id="services">
           <div className="section-heading">
             <span className="section-label">WHAT WE DO</span>
 
@@ -313,8 +299,8 @@ function Home() {
             </h2>
 
             <p>
-              From your first idea to production-ready systems,
-              we help turn complex challenges into practical solutions.
+              From your first idea to production-ready systems, we help turn
+              complex challenges into practical solutions.
             </p>
           </div>
 
@@ -333,9 +319,7 @@ function Home() {
                       <Icon size={24} />
                     </div>
 
-                    <span className="service-number">
-                      {service.number}
-                    </span>
+                    <span className="service-number">{service.number}</span>
                   </div>
 
                   <h3>{service.title}</h3>
@@ -347,12 +331,8 @@ function Home() {
                     ))}
                   </div>
 
-                  <Link
-                    className="service-link"
-                    to="/contact"
-                  >
-                    Discuss your project{" "}
-                    <ArrowRight size={16} />
+                  <Link className="service-link" to="/contact">
+                    Discuss your project <ArrowRight size={16} />
                   </Link>
                 </article>
               );
@@ -364,17 +344,14 @@ function Home() {
         <RecentProjects />
 
         {/* TECHNOLOGY */}
-        <section
-          className="technology-section"
-          id="process"
-        >
+        <section className="technology-section" id="process">
           <span className="section-label">OUR TECHNOLOGY</span>
 
           <h2>The right tools. The right foundation.</h2>
 
           <p>
-            We choose technologies based on your requirements,
-            not just the latest trend.
+            We choose technologies based on your requirements, not just the
+            latest trend.
           </p>
 
           <div className="tech-grid">
@@ -393,7 +370,8 @@ function Home() {
               },
               {
                 name: "Express",
-                description: "Developing reliable APIs and server-side systems.",
+                description:
+                  "Developing reliable APIs and server-side systems.",
                 icon: Code2,
                 category: "BACKEND",
               },
@@ -405,13 +383,15 @@ function Home() {
               },
               {
                 name: "AWS",
-                description: "Deploying applications on reliable cloud infrastructure.",
+                description:
+                  "Deploying applications on reliable cloud infrastructure.",
                 icon: Cloud,
                 category: "CLOUD",
               },
               {
                 name: "Docker",
-                description: "Containerizing applications for consistent deployments.",
+                description:
+                  "Containerizing applications for consistent deployments.",
                 icon: Container,
                 category: "DEVOPS",
               },
@@ -425,9 +405,7 @@ function Home() {
                       <Icon size={25} />
                     </div>
 
-                    <span className="tech-category">
-                      {tech.category}
-                    </span>
+                    <span className="tech-category">{tech.category}</span>
                   </div>
 
                   <h3>{tech.name}</h3>
@@ -444,34 +422,23 @@ function Home() {
         </section>
 
         {/* HOMEPAGE CONTACT CTA */}
-        <section
-          className="contact-section"
-          id="contact"
-        >
+        <section className="contact-section" id="contact">
           <div className="contact-content">
-            <span className="section-label">
-              LET'S BUILD SOMETHING
-            </span>
+            <span className="section-label">LET'S BUILD SOMETHING</span>
 
-            <h2>
-              Your next idea deserves a solid foundation.
-            </h2>
+            <h2>Your next idea deserves a solid foundation.</h2>
 
             <p>
-              Tell us what you're planning. Let's explore the right
-              technology, approach and next steps together.
+              Tell us what you're planning. Let's explore the right technology,
+              approach and next steps together.
             </p>
 
-            <Link
-              className="button button-primary"
-              to="/contact"
-            >
+            <Link className="button button-primary" to="/contact">
               Start a conversation <ArrowRight size={18} />
             </Link>
 
             <small className="contact-note">
-              Have a project in mind? Tell us about it on our
-              contact page.
+              Have a project in mind? Tell us about it on our contact page.
             </small>
           </div>
         </section>
@@ -514,8 +481,15 @@ class AdminRouteBoundary extends Component {
         <main className="admin-route-state">
           <div role="alert">
             <h1>Admin pages could not be loaded</h1>
-            <p>Please try again. Your account and inquiry data have not been changed.</p>
-            <button className="button button-secondary" onClick={() => window.location.reload()} type="button">
+            <p>
+              Please try again. Your account and inquiry data have not been
+              changed.
+            </p>
+            <button
+              className="button button-secondary"
+              onClick={() => window.location.reload()}
+              type="button"
+            >
               Reload admin
             </button>
           </div>
@@ -545,7 +519,6 @@ export function AppRoutes() {
       <RouteMetadata />
       <StructuredData />
       <HashScroll />
-      <TawkChat />
 
       <Routes>
         <Route path="/" element={<Home />} />
