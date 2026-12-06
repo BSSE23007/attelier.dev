@@ -1,3 +1,5 @@
+import { useEffect } from "react";
+import { useLocation } from "react-router-dom";
 import { projects } from "./data/projects.js";
 import { isLocalProjectAsset } from "./projectMedia.js";
 import { SITE_ORIGIN } from "./seoMetadata.js";
@@ -75,3 +77,37 @@ export function serializeStructuredData(structuredData) {
     `\\u${character.charCodeAt(0).toString(16).padStart(4, "0")}`,
   );
 }
+
+function StructuredData() {
+  const { pathname } = useLocation();
+
+  useEffect(() => {
+    const structuredData = getStructuredData(pathname);
+    const scriptId = "attelier-structured-data";
+
+    let script = document.getElementById(scriptId);
+
+    if (!structuredData) {
+      script?.remove();
+      return;
+    }
+
+    if (!script) {
+      script = document.createElement("script");
+      script.id = scriptId;
+      script.type = "application/ld+json";
+      document.head.appendChild(script);
+    }
+
+    script.textContent = serializeStructuredData(structuredData);
+
+    return () => {
+      script?.remove();
+    };
+  }, [pathname]);
+
+  return null;
+}
+
+export default StructuredData;
+

@@ -1,4 +1,3 @@
-
 import { Link } from "react-router-dom";
 import {
   ArrowRight,
@@ -7,10 +6,10 @@ import {
 } from "lucide-react";
 
 const socialProfiles = [
-  { name: "Facebook", url: "https://www.facebook.com/your-page", Icon: FacebookMark },
-  { name: "Instagram", url: "https://www.instagram.com/your-profile", Icon: InstagramMark },
-  { name: "LinkedIn", url: "https://www.linkedin.com/company/your-company", Icon: LinkedInMark },
-  { name: "GitHub", url: "https://github.com/your-organization", Icon: GitHubMark },
+  { name: "Facebook", url: "https://www.facebook.com/profile.php?id=61596023994259", Icon: FacebookMark },
+  { name: "Instagram", url: "https://www.instagram.com/attelier.dev/", Icon: InstagramMark },
+  { name: "LinkedIn", url: "https://www.linkedin.com/in/attelier-dev-ba86a5451/", Icon: LinkedInMark },
+  { name: "GitHub", url: "https://github.com/Attelier-dev", Icon: GitHubMark },
 ];
 
 function FacebookMark() {
@@ -70,13 +69,15 @@ export default function Footer() {
           </p>
 
           <div className="footer-email-group">
-            <a className="footer-email" href="mailto:attelier.dev@gmail.com">
-              <Mail size={17} />
+            <a
+              className="footer-email"
+              href="https://mail.google.com/mail/?view=cm&fs=1&to=attelier.dev%40gmail.com"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <Mail size={19} />
               attelier.dev@gmail.com
-              <ArrowUpRight size={15} />
-            </a>
-            <a className="gmail-compose" href="https://mail.google.com/mail/?view=cm&fs=1&to=attelier.dev%40gmail.com" target="_blank" rel="noreferrer">
-              Open Gmail compose <ArrowUpRight size={13} aria-hidden="true" />
+              <ArrowUpRight size={17} />
             </a>
           </div>
         </div>
@@ -114,8 +115,7 @@ export default function Footer() {
                 key={profile.name}
                 target="_blank"
                 rel="noopener noreferrer"
-                aria-label={`Attelier.dev on ${profile.name} (placeholder link)`}
-                title={`${profile.name} (placeholder link)`}
+                aria-label={profile.name}
               >
                 <profile.Icon />
               </a>

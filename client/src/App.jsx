@@ -1,4 +1,3 @@
-
 import { Component, lazy, Suspense, useEffect } from "react";
 import {
   BrowserRouter,
@@ -34,6 +33,10 @@ import {
   Palette,
   FileText,
   CheckCircle2,
+  Atom,
+  Server,
+  Database,
+  Container,
 } from "lucide-react";
 
 import "./App.css";
@@ -213,7 +216,7 @@ function Home() {
 
                 <div>
                   <span className="line-number">02</span>
-                  &nbsp;&nbsp;build:{" "}
+                  build:{" "}
                   <span className="code-green">
                     "web applications"
                   </span>,
@@ -221,7 +224,7 @@ function Home() {
 
                 <div>
                   <span className="line-number">03</span>
-                  &nbsp;&nbsp;deploy:{" "}
+                  deploy:{" "}
                   <span className="code-green">
                     "the cloud"
                   </span>,
@@ -229,7 +232,7 @@ function Home() {
 
                 <div>
                   <span className="line-number">04</span>
-                  &nbsp;&nbsp;scale:{" "}
+                  scale:{" "}
                   <span className="code-orange">true</span>,
                 </div>
 
@@ -374,19 +377,69 @@ function Home() {
             not just the latest trend.
           </p>
 
-          <div className="tech-list">
+          <div className="tech-grid">
             {[
-              "React",
-              "Node.js",
-              "Express",
-              "MongoDB",
-              "AWS",
-              "Docker",
-            ].map((tech) => (
-              <span className="tech-pill" key={tech}>
-                {tech}
-              </span>
-            ))}
+              {
+                name: "React",
+                description: "Building modern and responsive user interfaces.",
+                icon: Atom,
+                category: "FRONTEND",
+              },
+              {
+                name: "Node.js",
+                description: "Powering fast and scalable backend applications.",
+                icon: Server,
+                category: "BACKEND",
+              },
+              {
+                name: "Express",
+                description: "Developing reliable APIs and server-side systems.",
+                icon: Code2,
+                category: "BACKEND",
+              },
+              {
+                name: "MongoDB",
+                description: "Managing flexible and scalable application data.",
+                icon: Database,
+                category: "DATABASE",
+              },
+              {
+                name: "AWS",
+                description: "Deploying applications on reliable cloud infrastructure.",
+                icon: Cloud,
+                category: "CLOUD",
+              },
+              {
+                name: "Docker",
+                description: "Containerizing applications for consistent deployments.",
+                icon: Container,
+                category: "DEVOPS",
+              },
+            ].map((tech) => {
+              const Icon = tech.icon;
+
+              return (
+                <article className="tech-card" key={tech.name}>
+                  <div className="tech-card-top">
+                    <div className="tech-card-icon">
+                      <Icon size={25} />
+                    </div>
+
+                    <span className="tech-category">
+                      {tech.category}
+                    </span>
+                  </div>
+
+                  <h3>{tech.name}</h3>
+                  <p>{tech.description}</p>
+
+                  <div className="tech-card-indicator">
+                    <span />
+                    TECHNOLOGY STACK
+                  </div>
+                </article>
+              );
+            })}
           </div>
         </section>
 

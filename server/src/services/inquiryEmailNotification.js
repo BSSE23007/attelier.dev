@@ -1,8 +1,9 @@
 import { Resend } from "resend";
 import { logSafeError } from "../utils/safeErrorLogger.js";
 
-const RECIPIENT = "attelier.dev@gmail.com";
-const SUBJECT = "New inquiry received — Attelier.dev";
+const ADMIN_RECIPIENT = "attelier.dev@gmail.com";
+const ADMIN_SUBJECT = "New inquiry received — Attelier.dev";
+const CUSTOMER_SUBJECT = "Thank you for contacting Attelier.dev!";
 const MESSAGE_PREVIEW_LENGTH = 300;
 const DEFAULT_TIMEOUT_MS = 4000;
 
@@ -40,7 +41,7 @@ function buildAdminUrl(clientOrigin, inquiryId) {
   return new URL(`/admin/inquiries/${encodeURIComponent(String(inquiryId))}`, origin).toString();
 }
 
-function buildEmail(inquiry, clientOrigin) {
+function buildAdminEmail(inquiry, clientOrigin) {
   const adminUrl = buildAdminUrl(clientOrigin, inquiry._id);
   const submittedAt = new Date(inquiry.createdAt).toISOString();
   const messagePreview = String(inquiry.message).slice(0, MESSAGE_PREVIEW_LENGTH);
@@ -69,7 +70,32 @@ function buildEmail(inquiry, clientOrigin) {
     `<p><a href="${escapeHtml(adminUrl)}">View inquiry in the admin dashboard</a></p>`,
   ].join("");
 
-  return { adminUrl, text, html };
+  return { text, html };
+}
+
+function buildCustomerEmail(inquiry) {
+  const customerName = String(inquiry.name).trim();
+  const service = String(inquiry.service).trim();
+
+  const text = [
+    `Hi ${customerName},`,
+    "",
+    "Thank you for reaching out to Attelier.dev!",
+    `We have received your inquiry regarding "${service}". Our team is reviewing your message and will get back to you within 24 hours.`,
+    "",
+    "Best regards,",
+    "The Attelier.dev Team",
+  ].join("\n");
+
+  const html = [
+    `<p>Hi <strong>${escapeHtml(customerName)}</strong>,</p>`,
+    "<p>Thank you for reaching out to <strong>Attelier.dev</strong>!</p>",
+    `<p>We have received your inquiry regarding <em>"${escapeHtml(service)}"</em>. Our team is reviewing your details and will get back to you within 24 hours.</p>`,
+    "<br>",
+    "<p>Best regards,<br><strong>The Attelier.dev Team</strong></p>",
+  ].join("");
+
+  return { text, html };
 }
 
 export function createInquiryEmailNotifier({
@@ -89,24 +115,43 @@ export function createInquiryEmailNotifier({
 
     try {
       const origin = env.CLIENT_ORIGIN || "http://localhost:5173";
-      const email = buildEmail(inquiry, origin);
+      const adminEmail = buildAdminEmail(inquiry, origin);
+      const customerEmail = buildCustomerEmail(inquiry);
+
       client ??= createClient(apiKey);
       const abortController = new AbortController();
       const timeout = setTimeout(() => abortController.abort(), timeoutMs);
 
       try {
-        const result = await client.emails.send({
+        // Send Admin Email First
+        const adminResult = await client.emails.send({
           from: sender,
-          to: RECIPIENT,
-          subject: SUBJECT,
-          html: email.html,
-          text: email.text,
+          to: ADMIN_RECIPIENT,
+          subject: ADMIN_SUBJECT,
+          html: adminEmail.html,
+          text: adminEmail.text,
         }, { signal: abortController.signal });
 
-        if (result?.error) {
-          logger("InquiryEmailNotificationFailed", new Error("Email provider returned an error"));
+        if (adminResult?.error) {
+          logger("InquiryEmailNotificationFailed", new Error("Admin email failed to send"));
           return { sent: false, reason: "provider" };
         }
+
+        // Send Customer Thank You Email Second
+        if (isValidEmailAddress(inquiry.email)) {
+          const customerResult = await client.emails.send({
+            from: sender,
+            to: inquiry.email,
+            subject: CUSTOMER_SUBJECT,
+            html: customerEmail.html,
+            text: customerEmail.text,
+          }, { signal: abortController.signal });
+
+          if (customerResult?.error) {
+            logger("CustomerEmailNotificationFailed", new Error("Customer email failed to send"));
+          }
+        }
+
         return { sent: true };
       } finally {
         clearTimeout(timeout);

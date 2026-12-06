@@ -35,7 +35,17 @@ export async function adminRequest(path, { method = "GET", body, signal } = {}) 
     // Use a safe generic message below for non-JSON upstream responses.
   }
 
-  if (response.status === 401 && typeof window !== "undefined") {
+  const normalizedPath = path.replace(/^\/+/, "");
+
+  const isInitialSessionCheck = normalizedPath === "auth/session";
+  const isLoginRequest = normalizedPath === "auth/login";
+
+  if (
+    response.status === 401 &&
+    !isInitialSessionCheck &&
+    !isLoginRequest &&
+    typeof window !== "undefined"
+  ) {
     window.dispatchEvent(new Event("admin-session-expired"));
   }
   if (!response.ok || data.success !== true) {

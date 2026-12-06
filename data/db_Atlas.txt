@@ -1,0 +1,4 @@
+user: attelierdev_db_user
+password: 6DAif8t6UOgGH32W
+
+db connection: mongodb+srv://attelierdev_db_user:W8xIyENg6b2W6Ylg@attelier-cluster.rhimijv.mongodb.net/
