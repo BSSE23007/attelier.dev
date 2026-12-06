@@ -19,9 +19,7 @@
     },
     {
       "source": "/(.*)",
-      "destination": {
-        "service": "client"
-      }
+      "destination": "client/index.html"
     }
   ]
 }
