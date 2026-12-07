@@ -85,3 +85,31 @@ test("lead priority and first-response mutations use authenticated admin API rou
     globalThis.fetch = originalFetch;
   }
 });
+
+test("adminApi.session checks /api/admin/auth/session with credentials and does not emit expiry on initial 401", async (t) => {
+  const vite = await createServer({
+    configFile: false,
+    root: ".",
+    appType: "custom",
+    server: { middlewareMode: true, hmr: false },
+  });
+  t.after(() => vite.close());
+  const { adminApi, AdminApiError } = await vite.ssrLoadModule("/src/admin/adminApi.js");
+  const originalFetch = globalThis.fetch;
+  let request;
+  globalThis.fetch = async (url, options) => {
+    request = { url, options };
+    return { ok: false, status: 401, json: async () => ({ success: false, message: "Authentication required." }) };
+  };
+  try {
+    await assert.rejects(
+      adminApi.session(),
+      (error) => error instanceof AdminApiError && error.status === 401
+    );
+    assert.equal(request.url, "http://localhost:5000/api/admin/auth/session");
+    assert.equal(request.options.method, "GET");
+    assert.equal(request.options.credentials, "include");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});

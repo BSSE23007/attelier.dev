@@ -49,15 +49,15 @@ const configuredEnv = {
 
 test("persists inquiry before sending notification with configured address and details", async () => {
   const order = [];
-  const mails = [];
+  const sentMails = [];
   const notify = createInquiryEmailNotifier({
     env: configuredEnv,
     createClient(apiKey) {
       assert.equal(apiKey, configuredEnv.EMAIL_PROVIDER_API_KEY);
       return makeMockClient(async (payload) => {
         order.push("send");
-        mails.push(payload);
-        return { data: { id: `email-id-${mails.length}` }, error: null };
+        sentMails.push(payload);
+        return { data: { id: "email-id" }, error: null };
       });
     },
   });
@@ -79,35 +79,29 @@ test("persists inquiry before sending notification with configured address and d
     message: "Your project inquiry has been received!",
     inquiryId: "inquiry-123",
   });
-
-  const adminMail = mails.find((m) => m.to === "attelier.dev@gmail.com") || mails[0];
-  const customerMail = mails.find((m) => m.to === validInquiry.email) || mails[1];
-
-  assert.equal(adminMail.to, "attelier.dev@gmail.com");
-  assert.equal(adminMail.from, configuredEnv.EMAIL_FROM);
-  assert.equal(adminMail.subject, "New inquiry received — Attelier.dev");
-  assert.match(adminMail.text, /Ada Lovelace/);
-  assert.match(adminMail.text, /ada@example\.com/);
-  assert.match(adminMail.text, /Web Development/);
-  assert.match(adminMail.text, /2026-11-05T06:30:00\.000Z/);
-  assert.match(adminMail.text, /I would like to discuss a new website project\./);
-  assert.match(adminMail.html, /Ada Lovelace/);
-  assert.match(adminMail.html, /ada@example\.com/);
-  assert.match(adminMail.html, /Web Development/);
-
-  if (customerMail) {
-    assert.equal(customerMail.to, validInquiry.email);
-    assert.equal(customerMail.from, configuredEnv.EMAIL_FROM);
-  }
+  const [mail, customerMail] = sentMails;
+  assert.equal(mail.to, "attelier.dev@gmail.com");
+  assert.equal(mail.from, configuredEnv.EMAIL_FROM);
+  assert.equal(mail.subject, "New inquiry received — Attelier.dev");
+  assert.match(mail.text, /Ada Lovelace/);
+  assert.match(mail.text, /ada@example\.com/);
+  assert.match(mail.text, /Web Development/);
+  assert.match(mail.text, /2026-11-05T06:30:00\.000Z/);
+  assert.match(mail.text, /I would like to discuss a new website project\./);
+  assert.match(mail.html, /Ada Lovelace/);
+  assert.match(mail.html, /ada@example\.com/);
+  assert.match(mail.html, /Web Development/);
+  assert.equal(customerMail.to, "ada@example.com");
+  assert.equal(customerMail.subject, "Thank you for contacting Attelier.dev!");
 });
 
 test("escapes untrusted HTML content and builds the detail URL from CLIENT_ORIGIN", async () => {
-  const mails = [];
+  const sentMails = [];
   const notify = createInquiryEmailNotifier({
     env: configuredEnv,
     createClient: () => makeMockClient(async (payload) => {
-      mails.push(payload);
-      return { data: { id: `email-id-${mails.length}` }, error: null };
+      sentMails.push(payload);
+      return { data: { id: "email-id" }, error: null };
     }),
   });
   const hostileInquiry = {
@@ -118,36 +112,29 @@ test("escapes untrusted HTML content and builds the detail URL from CLIENT_ORIGI
 
   await notify(hostileInquiry);
 
-  for (const mail of mails) {
-    assert.match(mail.html, /&lt;img src=x onerror=&quot;x&quot;&gt; &amp; Ada/);
-    assert.doesNotMatch(mail.html, /<script>|<img /);
-  }
-
-  const adminMail = mails.find((m) => m.to === "attelier.dev@gmail.com") || mails[0];
-  if (adminMail) {
-    assert.match(adminMail.html, /&lt;script&gt;alert\(&quot;x&quot;\)&lt;\/script&gt; &amp; details/);
-    assert.match(adminMail.text, /<script>alert\("x"\)<\/script> & details/);
-    assert.match(adminMail.html, /href="https:\/\/atelier\.example\.test\/admin\/inquiries\/inquiry-123"/);
-    assert.match(adminMail.text, /https:\/\/atelier\.example\.test\/admin\/inquiries\/inquiry-123/);
-  }
+  const [mail] = sentMails;
+  assert.match(mail.html, /&lt;img src=x onerror=&quot;x&quot;&gt; &amp; Ada/);
+  assert.match(mail.html, /&lt;script&gt;alert\(&quot;x&quot;\)&lt;\/script&gt; &amp; details/);
+  assert.doesNotMatch(mail.html, /<script>|<img /);
+  assert.match(mail.text, /<script>alert\("x"\)<\/script> & details/);
+  assert.match(mail.html, /href="https:\/\/atelier\.example\.test\/admin\/inquiries\/inquiry-123"/);
+  assert.match(mail.text, /https:\/\/atelier\.example\.test\/admin\/inquiries\/inquiry-123/);
 });
 
 test("truncates the message preview", async () => {
-  const mails = [];
+  const sentMails = [];
   const notify = createInquiryEmailNotifier({
     env: configuredEnv,
     createClient: () => makeMockClient(async (payload) => {
-      mails.push(payload);
-      return { data: { id: `email-id-${mails.length}` }, error: null };
+      sentMails.push(payload);
+      return { data: { id: "email-id" }, error: null };
     }),
   });
   await notify({ ...savedInquiry, message: "M".repeat(450) });
-
-  const adminMail = mails.find((m) => m.to === "attelier.dev@gmail.com") || mails[0];
-  assert.ok(adminMail, "Admin notification email should be dispatched");
-  assert.equal(adminMail.text.split("Message preview:\n")[1].split("\n")[0].length, 300);
-  assert.match(adminMail.html, /M{300}/);
-  assert.doesNotMatch(adminMail.html, /M{301}/);
+  const [mail] = sentMails;
+  assert.equal(mail.text.split("Message preview:\n")[1].split("\n")[0].length, 300);
+  assert.match(mail.html, /M{300}/);
+  assert.doesNotMatch(mail.html, /M{301}/);
 });
 
 test("missing API key skips provider client creation and sending", async () => {
@@ -203,7 +190,7 @@ test("provider errors do not change the successful inquiry response or leak prov
 
     assert.equal(res.statusCode, 201);
     assert.equal(res.body.success, true);
-    assert.ok(logged.length >= 1);
+    assert.equal(logged.length, 1);
     assert.equal(logged[0][0], "[InquiryEmailNotificationFailed]");
     assert.doesNotMatch(JSON.stringify(logged), new RegExp(testKey));
     assert.doesNotMatch(JSON.stringify(logged), new RegExp(secret));
@@ -276,4 +263,45 @@ test("existing inquiry validation remains unchanged and does not notify invalid 
   assert.equal(persistenceCalls, 0);
   assert.equal(inquirySchema.safeParse(invalid).success, false);
   assert.deepEqual(inquirySchema.parse(validInquiry), validInquiry);
+});
+
+test("uses primary origin from comma-separated CLIENT_ORIGIN and supports ADMIN_NOTIFICATION_EMAIL", async () => {
+  const sentPayloads = [];
+  const notify = createInquiryEmailNotifier({
+    env: {
+      NODE_ENV: "production",
+      CLIENT_ORIGIN: "https://attelier.dev/, https://www.attelier.dev",
+      EMAIL_PROVIDER_API_KEY: "re_test_key",
+      EMAIL_FROM: "Attelier <no-reply@attelier.dev>",
+      ADMIN_NOTIFICATION_EMAIL: "ops@attelier.dev",
+    },
+    createClient: () => ({
+      emails: {
+        send: async (payload) => {
+          sentPayloads.push(payload);
+          return { data: { id: "msg_1" } };
+        },
+      },
+    }),
+  });
+
+  const result = await notify(savedInquiry);
+  assert.deepEqual(result, { sent: true });
+  assert.equal(sentPayloads.length, 2);
+  assert.equal(sentPayloads[0].to, "ops@attelier.dev");
+  assert.match(sentPayloads[0].text, /https:\/\/attelier\.dev\/admin\/inquiries\/inquiry-123/);
+  assert.equal(sentPayloads[1].to, validInquiry.email);
+});
+
+test("logs safe configuration diagnostic when email credentials are missing", async () => {
+  const logged = [];
+  const notify = createInquiryEmailNotifier({
+    env: { NODE_ENV: "production", CLIENT_ORIGIN: "https://attelier.dev" },
+    logger: (label, error) => logged.push({ label, message: error?.message }),
+  });
+
+  const result = await notify(savedInquiry);
+  assert.deepEqual(result, { sent: false, reason: "configuration" });
+  assert.equal(logged.length, 1);
+  assert.equal(logged[0].label, "InquiryEmailConfigurationMissing");
 });

@@ -16,7 +16,7 @@ const connectDB = async () => {
 
   if (!cache.promise) {
     cache.promise = mongoose
-      .connect(process.env.MONGODB_URI)
+      .connect(process.env.MONGODB_URI, { serverSelectionTimeoutMS: 15000 })
       .then((mongooseInstance) => {
         if (process.env.NODE_ENV !== "test") {
           console.log("MongoDB connected.");
@@ -26,22 +26,16 @@ const connectDB = async () => {
       .catch((error) => {
         cache.promise = null;
         logSafeError("MongoDB connection failed", error);
-        if (process.env.NODE_ENV === "test" || !process.env.VERCEL) {
-          process.exit(1);
+        if (process.env.VERCEL) {
+          throw error;
         }
-        throw error;
+        process.exit(1);
+        return undefined;
       });
   }
 
-  try {
-    cache.conn = await cache.promise;
-    return cache.conn;
-  } catch (error) {
-    if (process.env.NODE_ENV === "test" || !process.env.VERCEL) {
-      return undefined;
-    }
-    throw error;
-  }
+  cache.conn = await cache.promise;
+  return cache.conn;
 };
 
 export default connectDB;

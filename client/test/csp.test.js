@@ -11,7 +11,7 @@ function parseDirectives(policy) {
   }));
 }
 
-test("report-only CSP protects Vite responses and allows the resources used by the app", () => {
+test("report-only CSP protects Vite responses and allows only the resources used by the app", () => {
   const developmentPolicy = viteConfig.server.headers["Content-Security-Policy-Report-Only"];
   const previewPolicy = viteConfig.preview.headers["Content-Security-Policy-Report-Only"];
   const directives = parseDirectives(developmentPolicy);
@@ -19,16 +19,13 @@ test("report-only CSP protects Vite responses and allows the resources used by t
 
   assert.ok(developmentPolicy);
   assert.ok(previewPolicy);
-  assert.ok(directives["script-src"].includes("https://*.tawk.to"));
-  assert.ok(directives["frame-src"].includes("https://*.tawk.to"));
+  assert.equal(/tawk/i.test(developmentPolicy), false);
+  assert.equal(/tawk/i.test(previewPolicy), false);
   assert.ok(directives["frame-src"].includes("https://www.youtube-nocookie.com"));
   assert.ok(directives["style-src"].includes("https://fonts.googleapis.com"));
   assert.ok(directives["font-src"].includes("https://fonts.gstatic.com"));
   assert.ok(directives["connect-src"].includes("http://localhost:5000"));
   assert.ok(directives["connect-src"].includes("ws://localhost:5173"));
-  assert.ok(directives["connect-src"].includes("wss://*.tawk.to"));
-  assert.ok(directives["img-src"].includes("https://tawk.link"));
-  assert.ok(directives["img-src"].includes("https://s3.amazonaws.com"));
   assert.deepEqual(directives["object-src"], ["'none'"]);
   assert.deepEqual(directives["base-uri"], ["'self'"]);
   assert.deepEqual(directives["frame-ancestors"], ["'none'"]);
@@ -38,14 +35,10 @@ test("report-only CSP protects Vite responses and allows the resources used by t
   const productionBaseline = parseDirectives(createContentSecurityPolicy());
   assert.deepEqual(productionBaseline["object-src"], ["'none'"]);
   assert.deepEqual(productionBaseline["base-uri"], ["'self'"]);
-  assert.deepEqual(productionBaseline["form-action"], ["'self'", "https://*.tawk.to"]);
+  assert.deepEqual(productionBaseline["form-action"], ["'self'"]);
   assert.deepEqual(productionBaseline["frame-ancestors"], ["'none'"]);
   const productionSources = Object.values(productionBaseline).flat();
-  assert.ok(!productionSources.some((source) => source.includes("unsafe-inline") || source.includes("unsafe-eval") || source.includes("localhost")));
-  assert.deepEqual(
-    [...new Set(productionSources.filter((source) => source.includes("*")))].sort(),
-    ["https://*.tawk.to", "wss://*.tawk.to"],
-  );
+  assert.ok(!productionSources.some((source) => source.includes("unsafe-inline") || source.includes("unsafe-eval") || source.includes("localhost") || source.includes("*")));
   assert.ok(productionBaseline["script-src"].includes("https://cdn.jsdelivr.net"));
 });
 

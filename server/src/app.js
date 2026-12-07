@@ -5,50 +5,36 @@ import inquiryRoutes from "./routes/inquiryRoutes.js";
 import projectRoutes from "./routes/projectRoutes.js";
 import adminAuthRoutes from "./routes/adminAuthRoutes.js";
 import adminRoutes from "./routes/adminRoutes.js";
-import connectDB from "./config/db.js";
 import { createApiLimiter } from "./middleware/rateLimiters.js";
 import { apiErrorHandler, notFoundHandler } from "./middleware/errorHandling.js";
+import { getAllowedOrigins, isAllowedOrigin } from "./config/origins.js";
 
-// ✅ 1. Initialize `app` FIRST
 const app = express();
+const allowedOrigins = getAllowedOrigins();
 
-const clientOrigin = process.env.CLIENT_ORIGIN || "http://localhost:5173";
-
-if (process.env.NODE_ENV === "production" && !process.env.CLIENT_ORIGIN) {
-  throw new Error("CLIENT_ORIGIN must be configured in production.");
-}
-
-// ✅ 2. Configure app settings AFTER initialization
 app.disable("x-powered-by");
-app.set("trust proxy", 1);
+// Keep client IPs tied to the TCP peer until a documented trusted proxy chain exists.
+app.set("trust proxy", false);
 
-// 3. Core Security & Parsing Middlewares
+// 1. Core Security & Parsing Middlewares
 app.use(helmet());
 app.use(
   cors({
-    origin: clientOrigin,
+    origin(requestOrigin, callback) {
+      if (!requestOrigin || isAllowedOrigin(requestOrigin, allowedOrigins)) {
+        return callback(null, true);
+      }
+      return callback(null, false);
+    },
     credentials: true,
   })
 );
 app.use(express.json({ limit: "10kb" }));
 
-// 4. Global Rate Limiter for API Routes
+// 2. Global Rate Limiter for API Routes
 app.use("/api", createApiLimiter());
 
-app.use("/api", async (req, res, next) => {
-  // Skip DB connection during tests or when MONGODB_URI is absent
-  if (process.env.NODE_ENV === "test" || !process.env.MONGODB_URI) {
-    return next();
-  }
-  try {
-    await connectDB();
-    next();
-  } catch (error) {
-    next(error);
-  }
-});
-
-// 5. Health Check Route
+// 3. Health Check Route
 app.get("/api/health", (req, res) => {
   res.json({
     success: true,
@@ -56,7 +42,7 @@ app.get("/api/health", (req, res) => {
   });
 });
 
-// 6. Feature Routes
+// 4. Feature Routes
 app.use("/api/inquiries", inquiryRoutes);
 app.use("/api/projects", projectRoutes);
 app.use("/api/admin/auth", adminAuthRoutes);
