@@ -3,6 +3,7 @@ import rateLimit from "express-rate-limit";
 const commonOptions = {
   standardHeaders: "draft-8",
   legacyHeaders: false,
+  validate: { forwardedHeader: false },
 };
 
 export function createApiLimiter(overrides = {}) {

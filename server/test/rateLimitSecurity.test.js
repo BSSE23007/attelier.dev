@@ -28,8 +28,50 @@ function createPublicInquiryTestApp({ limit = 2, windowMs = 60_000 } = {}) {
   return testApp;
 }
 
-test("production app keeps proxy trust disabled", () => {
+test("production app trusts a single reverse-proxy hop for rate limiting", () => {
   assert.equal(app.get("trust proxy"), 1);
+});
+
+test("single-hop proxy rate limiter uses X-Forwarded-For without ERR_ERL proxy warnings", async (t) => {
+  const proxyApp = express();
+  proxyApp.set("trust proxy", 1);
+  proxyApp.use("/api", createApiLimiter({ limit: 1, windowMs: 60_000 }));
+  proxyApp.get("/api/health", (req, res) => res.json({ ip: req.ip }));
+
+  const warnings = [];
+  const originalWarn = console.warn;
+  const originalError = console.error;
+  console.warn = (...args) => warnings.push(args.join(" "));
+  console.error = (...args) => warnings.push(args.join(" "));
+  t.after(() => {
+    console.warn = originalWarn;
+    console.error = originalError;
+  });
+
+  const baseUrl = await listen(t, proxyApp);
+  const first = await fetch(`${baseUrl}/api/health`, {
+    headers: {
+      "X-Forwarded-For": "203.0.113.10",
+      Forwarded: "for=203.0.113.10;proto=https",
+    },
+  });
+  const second = await fetch(`${baseUrl}/api/health`, {
+    headers: {
+      "X-Forwarded-For": "203.0.113.10",
+      Forwarded: "for=203.0.113.10;proto=https",
+    },
+  });
+  const otherClient = await fetch(`${baseUrl}/api/health`, {
+    headers: {
+      "X-Forwarded-For": "203.0.113.11",
+    },
+  });
+
+  assert.equal(first.status, 200);
+  assert.deepEqual(await first.json(), { ip: "203.0.113.10" });
+  assert.equal(second.status, 429);
+  assert.equal(otherClient.status, 200);
+  assert.equal(warnings.some((entry) => entry.includes("ERR_ERL_")), false);
 });
 
 test("direct client IP ignores valid and invalid untrusted forwarded headers", async (t) => {

@@ -1,5 +1,6 @@
-
+import mongoose from "mongoose";
 import { z } from "zod";
+import connectDB from "../config/db.js";
 import Inquiry from "../models/Inquiry.js";
 import { logSafeError } from "../utils/safeErrorLogger.js";
 import { notifyNewInquiry } from "../services/inquiryEmailNotification.js";
@@ -19,8 +20,15 @@ export const inquirySchema = z.object({
   message: z.string().trim().min(10).max(3000),
 });
 
+async function defaultPersistInquiry(data) {
+  if (mongoose.connection.readyState !== 1 && process.env.MONGODB_URI) {
+    await connectDB();
+  }
+  return Inquiry.create(data);
+}
+
 export function createInquiryHandler({
-  persistInquiry = (data) => Inquiry.create(data),
+  persistInquiry = defaultPersistInquiry,
   notifyInquiry = notifyNewInquiry,
 } = {}) {
   return async (req, res) => {
@@ -53,7 +61,7 @@ export function createInquiryHandler({
         inquiryId: inquiry._id,
       });
     } catch (error) {
-      logSafeError("Inquiry creation failed", error);
+      logSafeError("Inquiry creation failed", error, { includeMessage: true });
 
       return res.status(500).json({
         success: false,

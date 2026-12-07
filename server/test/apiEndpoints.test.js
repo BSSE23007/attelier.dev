@@ -7,6 +7,7 @@ import { createInquiryHandler } from "../src/controllers/inquiryController.js";
 import { ADMIN_SESSION_COOKIE } from "../src/middleware/adminAuth.js";
 import AdminSession from "../src/models/AdminSession.js";
 import { hashSessionToken } from "../src/security/adminCredentials.js";
+import { sanitizeDiagnosticMessage } from "../src/utils/safeErrorLogger.js";
 
 async function startTestServer(expressApp = app) {
   const server = http.createServer(expressApp);
@@ -179,4 +180,14 @@ test("GET /api/admin/auth/session returns 401 when unauthenticated and 200 for a
   assert.equal(authRes.status, 200);
   assert.equal(authBody.success, true);
   assert.equal(authBody.admin.email, "admin@attelier.dev");
+});
+
+test("sanitizeDiagnosticMessage preserves safe error context while redacting URIs and file paths", () => {
+  const raw = "Client must be connected before running operations against mongodb+srv://user:secret@cluster.example/db at /var/task/server/src/app.js";
+  const sanitized = sanitizeDiagnosticMessage(raw);
+
+  assert.match(sanitized, /Client must be connected before running operations/);
+  assert.match(sanitized, /\[redacted-uri\]/);
+  assert.match(sanitized, /\[redacted-path\]/);
+  assert.doesNotMatch(sanitized, /secret|cluster\.example|app\.js/);
 });
