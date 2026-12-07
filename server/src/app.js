@@ -7,23 +7,25 @@ import adminAuthRoutes from "./routes/adminAuthRoutes.js";
 import adminRoutes from "./routes/adminRoutes.js";
 import { createApiLimiter } from "./middleware/rateLimiters.js";
 import { apiErrorHandler, notFoundHandler } from "./middleware/errorHandling.js";
+import { getAllowedOrigins, isAllowedOrigin } from "./config/origins.js";
 
 const app = express();
-const clientOrigin = process.env.CLIENT_ORIGIN || "http://localhost:5173";
-
-if (process.env.NODE_ENV === "production" && !process.env.CLIENT_ORIGIN) {
-  throw new Error("CLIENT_ORIGIN must be configured in production.");
-}
+const allowedOrigins = getAllowedOrigins();
 
 app.disable("x-powered-by");
 // Keep client IPs tied to the TCP peer until a documented trusted proxy chain exists.
 app.set("trust proxy", false);
 
-// 1. Core Security & Parsing Middlewares (Sab se pehle)
+// 1. Core Security & Parsing Middlewares
 app.use(helmet());
 app.use(
   cors({
-    origin: clientOrigin,
+    origin(requestOrigin, callback) {
+      if (!requestOrigin || isAllowedOrigin(requestOrigin, allowedOrigins)) {
+        return callback(null, true);
+      }
+      return callback(null, false);
+    },
     credentials: true,
   })
 );

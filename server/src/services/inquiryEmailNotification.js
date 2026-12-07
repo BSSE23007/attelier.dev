@@ -1,4 +1,5 @@
 import { Resend } from "resend";
+import { getPrimaryOrigin } from "../config/origins.js";
 import { logSafeError } from "../utils/safeErrorLogger.js";
 
 const ADMIN_RECIPIENT = "attelier.dev@gmail.com";
@@ -111,10 +112,20 @@ export function createInquiryEmailNotifier({
       ? env.EMAIL_PROVIDER_API_KEY.trim()
       : "";
     const sender = typeof env.EMAIL_FROM === "string" ? env.EMAIL_FROM.trim() : "";
-    if (!apiKey || !sender || !isValidSender(sender)) return { sent: false, reason: "configuration" };
+    if (!apiKey || !sender || !isValidSender(sender)) {
+      logger("InquiryEmailConfigurationMissing", new Error("Email provider API key or sender is missing or invalid."));
+      return { sent: false, reason: "configuration" };
+    }
+
+    const configuredAdminRecipient = typeof env.ADMIN_NOTIFICATION_EMAIL === "string"
+      ? env.ADMIN_NOTIFICATION_EMAIL.trim()
+      : "";
+    const adminRecipient = isValidEmailAddress(configuredAdminRecipient)
+      ? configuredAdminRecipient
+      : ADMIN_RECIPIENT;
 
     try {
-      const origin = env.CLIENT_ORIGIN || "http://localhost:5173";
+      const origin = getPrimaryOrigin(env.CLIENT_ORIGIN, env.NODE_ENV);
       const adminEmail = buildAdminEmail(inquiry, origin);
       const customerEmail = buildCustomerEmail(inquiry);
 
@@ -126,7 +137,7 @@ export function createInquiryEmailNotifier({
         // Send Admin Email First
         const adminResult = await client.emails.send({
           from: sender,
-          to: ADMIN_RECIPIENT,
+          to: adminRecipient,
           subject: ADMIN_SUBJECT,
           html: adminEmail.html,
           text: adminEmail.text,

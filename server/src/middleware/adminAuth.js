@@ -1,6 +1,7 @@
 import { hashSessionToken } from "../security/adminCredentials.js";
 import AdminSession from "../models/AdminSession.js";
 import { logSafeError } from "../utils/safeErrorLogger.js";
+import { getAllowedOrigins, isAllowedOrigin } from "../config/origins.js";
 
 export const ADMIN_SESSION_COOKIE = "attelier_admin_session";
 export const ADMIN_SESSION_DURATION_MS = 8 * 60 * 60 * 1000;
@@ -64,8 +65,8 @@ export async function requireAdmin(req, res, next) {
 }
 
 export function requireTrustedOrigin(req, res, next) {
-  const allowedOrigin = process.env.CLIENT_ORIGIN || "http://localhost:5173";
-  if (req.get("origin") !== allowedOrigin) {
+  const allowedOrigins = getAllowedOrigins();
+  if (!isAllowedOrigin(req.get("origin"), allowedOrigins)) {
     return res.status(403).json({ success: false, message: "Request origin is not allowed." });
   }
   return next();

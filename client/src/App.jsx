@@ -13,7 +13,6 @@ import Footer from "./Footer";
 import BackToTop from "./BackToTop";
 import RecentProjects from "./RecentProjects";
 import ProjectDetailPage from "./ProjectDetailPage";
-import TawkChat from "./TawkChat";
 const loadAdminPage = (pageName) => lazy(() =>
   import("./admin/AdminPages.jsx").then((pages) => ({ default: pages[pageName] }))
 );
@@ -545,7 +544,6 @@ export function AppRoutes() {
       <RouteMetadata />
       <StructuredData />
       <HashScroll />
-      <TawkChat />
 
       <Routes>
         <Route path="/" element={<Home />} />

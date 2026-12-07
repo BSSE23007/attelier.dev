@@ -49,14 +49,14 @@ const configuredEnv = {
 
 test("persists inquiry before sending notification with configured address and details", async () => {
   const order = [];
-  let mail;
+  const sentMails = [];
   const notify = createInquiryEmailNotifier({
     env: configuredEnv,
     createClient(apiKey) {
       assert.equal(apiKey, configuredEnv.EMAIL_PROVIDER_API_KEY);
       return makeMockClient(async (payload) => {
         order.push("send");
-        mail = payload;
+        sentMails.push(payload);
         return { data: { id: "email-id" }, error: null };
       });
     },
@@ -72,13 +72,14 @@ test("persists inquiry before sending notification with configured address and d
 
   const res = await submit(handler);
 
-  assert.deepEqual(order, ["persist", "send"]);
+  assert.deepEqual(order, ["persist", "send", "send"]);
   assert.equal(res.statusCode, 201);
   assert.deepEqual(res.body, {
     success: true,
     message: "Your project inquiry has been received!",
     inquiryId: "inquiry-123",
   });
+  const [mail, customerMail] = sentMails;
   assert.equal(mail.to, "attelier.dev@gmail.com");
   assert.equal(mail.from, configuredEnv.EMAIL_FROM);
   assert.equal(mail.subject, "New inquiry received — Attelier.dev");
@@ -90,14 +91,16 @@ test("persists inquiry before sending notification with configured address and d
   assert.match(mail.html, /Ada Lovelace/);
   assert.match(mail.html, /ada@example\.com/);
   assert.match(mail.html, /Web Development/);
+  assert.equal(customerMail.to, "ada@example.com");
+  assert.equal(customerMail.subject, "Thank you for contacting Attelier.dev!");
 });
 
 test("escapes untrusted HTML content and builds the detail URL from CLIENT_ORIGIN", async () => {
-  let mail;
+  const sentMails = [];
   const notify = createInquiryEmailNotifier({
     env: configuredEnv,
     createClient: () => makeMockClient(async (payload) => {
-      mail = payload;
+      sentMails.push(payload);
       return { data: { id: "email-id" }, error: null };
     }),
   });
@@ -109,6 +112,7 @@ test("escapes untrusted HTML content and builds the detail URL from CLIENT_ORIGI
 
   await notify(hostileInquiry);
 
+  const [mail] = sentMails;
   assert.match(mail.html, /&lt;img src=x onerror=&quot;x&quot;&gt; &amp; Ada/);
   assert.match(mail.html, /&lt;script&gt;alert\(&quot;x&quot;\)&lt;\/script&gt; &amp; details/);
   assert.doesNotMatch(mail.html, /<script>|<img /);
@@ -118,15 +122,16 @@ test("escapes untrusted HTML content and builds the detail URL from CLIENT_ORIGI
 });
 
 test("truncates the message preview", async () => {
-  let mail;
+  const sentMails = [];
   const notify = createInquiryEmailNotifier({
     env: configuredEnv,
     createClient: () => makeMockClient(async (payload) => {
-      mail = payload;
+      sentMails.push(payload);
       return { data: { id: "email-id" }, error: null };
     }),
   });
   await notify({ ...savedInquiry, message: "M".repeat(450) });
+  const [mail] = sentMails;
   assert.equal(mail.text.split("Message preview:\n")[1].split("\n")[0].length, 300);
   assert.match(mail.html, /M{300}/);
   assert.doesNotMatch(mail.html, /M{301}/);
@@ -258,4 +263,45 @@ test("existing inquiry validation remains unchanged and does not notify invalid 
   assert.equal(persistenceCalls, 0);
   assert.equal(inquirySchema.safeParse(invalid).success, false);
   assert.deepEqual(inquirySchema.parse(validInquiry), validInquiry);
+});
+
+test("uses primary origin from comma-separated CLIENT_ORIGIN and supports ADMIN_NOTIFICATION_EMAIL", async () => {
+  const sentPayloads = [];
+  const notify = createInquiryEmailNotifier({
+    env: {
+      NODE_ENV: "production",
+      CLIENT_ORIGIN: "https://attelier.dev/, https://www.attelier.dev",
+      EMAIL_PROVIDER_API_KEY: "re_test_key",
+      EMAIL_FROM: "Attelier <no-reply@attelier.dev>",
+      ADMIN_NOTIFICATION_EMAIL: "ops@attelier.dev",
+    },
+    createClient: () => ({
+      emails: {
+        send: async (payload) => {
+          sentPayloads.push(payload);
+          return { data: { id: "msg_1" } };
+        },
+      },
+    }),
+  });
+
+  const result = await notify(savedInquiry);
+  assert.deepEqual(result, { sent: true });
+  assert.equal(sentPayloads.length, 2);
+  assert.equal(sentPayloads[0].to, "ops@attelier.dev");
+  assert.match(sentPayloads[0].text, /https:\/\/attelier\.dev\/admin\/inquiries\/inquiry-123/);
+  assert.equal(sentPayloads[1].to, validInquiry.email);
+});
+
+test("logs safe configuration diagnostic when email credentials are missing", async () => {
+  const logged = [];
+  const notify = createInquiryEmailNotifier({
+    env: { NODE_ENV: "production", CLIENT_ORIGIN: "https://attelier.dev" },
+    logger: (label, error) => logged.push({ label, message: error?.message }),
+  });
+
+  const result = await notify(savedInquiry);
+  assert.deepEqual(result, { sent: false, reason: "configuration" });
+  assert.equal(logged.length, 1);
+  assert.equal(logged[0].label, "InquiryEmailConfigurationMissing");
 });
